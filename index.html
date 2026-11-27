@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050505" />
+<title>Smitch</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+    --bg-0: oklch(0.07 0.005 70);
+    --bg-1: oklch(0.012 0.003 70);
+    --ink: oklch(0.965 0.004 80);
+    --muted: oklch(0.72 0.01 80);
+    --faint: oklch(0.56 0.01 80);
+    --line: oklch(1 0 0 / 0.09);
+    --line-strong: oklch(1 0 0 / 0.16);
+
+    --surface: oklch(1 0 0 / 0.045);
+    --surface-2: oklch(1 0 0 / 0.07);
+    --surface-3: oklch(1 0 0 / 0.06);
+
+    --accent: oklch(0.79 0.15 68);
+    --accent-ink: oklch(0.9 0.08 72);
+    --accent-soft: oklch(0.7 0.14 66 / 0.16);
+    --on-accent: oklch(0.2 0.03 60);
+    --ok: oklch(0.76 0.15 152);
+    --ok-soft: oklch(0.45 0.1 152 / 0.22);
+    --err: oklch(0.72 0.17 25);
+    --err-soft: oklch(0.45 0.13 25 / 0.22);
+
+    --ambient: #ffb35c;
+    --radius: 24px;
+    --radius-sm: 14px;
+    --shadow: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 24px 60px -32px #000;
+    --shadow-soft: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 12px 28px -18px #000;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: calc(28px + env(safe-area-inset-top)) 18px calc(64px + env(safe-area-inset-bottom));
+    background: var(--bg-1);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Ambient light, tinted by the selected colour */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(58rem 44rem at 50% -16%,
+        color-mix(in oklch, var(--ambient) 18%, transparent), transparent 60%),
+      radial-gradient(40rem 32rem at 92% 6%,
+        color-mix(in oklch, var(--ambient) 7%, transparent), transparent 68%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1));
+    transition: background 700ms var(--ease);
+  }
+
+  .app { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Masthead */
+  .masthead { padding: 4px 6px 8px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .mark {
+    width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(150deg, color-mix(in oklch, var(--ambient) 78%, white), color-mix(in oklch, var(--ambient) 82%, black));
+    color: #fff; box-shadow: 0 8px 20px -8px color-mix(in oklch, var(--ambient) 70%, transparent);
+    transition: background 600ms var(--ease);
+  }
+  .brand h1 { margin: 0; font-size: 1.85rem; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
+  .tagline { margin: 6px 2px 0; color: var(--muted); font-size: 0.95rem; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    padding: 20px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .card h2 { margin: 0; font-size: 1.0625rem; font-weight: 640; letter-spacing: -0.01em; }
+  .eyebrow { margin: 0 0 2px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  .divider { height: 1px; background: var(--line); margin: 18px 0; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .label { font-size: 0.9375rem; font-weight: 550; color: var(--ink); }
+  .hint { color: var(--muted); font-size: 0.8125rem; line-height: 1.5; margin: 12px 2px 0; text-wrap: pretty; }
+  .hint.inline { margin: 0; }
+  .val { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.9375rem; font-weight: 550; }
+  .val .unit { font-size: 0.8em; margin-left: 1px; }
+
+  /* Connection */
+  .field-grid { display: grid; grid-template-columns: 1fr 96px; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.model { grid-column: 1 / -1; }
+  .field > span { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+  input[type="text"], input[type="password"], input[type="number"], select {
+    width: 100%; min-height: 46px; padding: 11px 13px;
+    font-family: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: 13px;
+    outline: none; -webkit-appearance: none; appearance: none;
+    transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease), background 160ms var(--ease);
+  }
+  ::placeholder { color: var(--faint); opacity: 1; }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9a9a9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 13px center; padding-right: 38px;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 3px solid color-mix(in oklch, var(--accent) 62%, white);
+    outline-offset: 2px;
+  }
+  :focus:not(:focus-visible) { outline: none; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  /* Buttons */
+  button {
+    font-family: inherit; font-size: 0.9375rem; font-weight: 550; color: var(--ink);
+    min-height: 44px; padding: 10px 16px; cursor: pointer;
+    background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 13px;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 150ms var(--ease), background 160ms var(--ease),
+                box-shadow 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  button:hover { background: oklch(1 0 0 / 0.12); box-shadow: var(--shadow-soft); }
+  button:active { transform: scale(0.97); }
+  button.tint { background: var(--accent-soft); color: var(--accent-ink); border-color: color-mix(in oklch, var(--accent) 30%, transparent); font-weight: 600; }
+  button.tint:hover { background: color-mix(in oklch, var(--accent) 30%, transparent); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Status pill */
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 0.8125rem; font-weight: 550; color: var(--muted);
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--line); white-space: nowrap;
+    transition: color 200ms var(--ease), border-color 200ms var(--ease), background 200ms var(--ease);
+  }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); transition: background 200ms var(--ease); }
+  .pill.ok { color: var(--ok); border-color: color-mix(in oklch, var(--ok) 40%, transparent); background: var(--ok-soft); }
+  .pill.ok::before { background: var(--ok); }
+  .pill.err { color: var(--err); border-color: color-mix(in oklch, var(--err) 40%, transparent); background: var(--err-soft); }
+  .pill.err::before { background: var(--err); }
+
+  /* Devices */
+  .devices { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .dev { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px 11px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); }
+  .dev-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .dev-name { font-weight: 550; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dev-meta { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+  .dev button { min-height: 38px; padding: 7px 14px; font-size: 0.875rem; }
+
+  /* Stage: hero + appearance */
+  .stage { display: grid; gap: 14px; align-items: start; }
+
+  /* Hero / power */
+  .hero { padding: 22px; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .hero-state { margin: 0; font-size: 1.0625rem; font-weight: 600; color: var(--muted); transition: color 250ms var(--ease); }
+  .hero.is-on .hero-state { color: var(--accent-ink); }
+
+  .power { position: relative; width: 86px; height: 86px; flex: 0 0 auto; border-radius: 50%; cursor: pointer; }
+  .power input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
+  .power-glyph {
+    position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--muted);
+    box-shadow: var(--shadow-soft);
+    transition: transform 220ms var(--ease), background 320ms var(--ease),
+                color 320ms var(--ease), box-shadow 320ms var(--ease), border-color 320ms var(--ease);
+  }
+  .power:hover .power-glyph { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .power:active .power-glyph { transform: scale(0.95); }
+  .power input:focus-visible + .power-glyph { outline: 3px solid color-mix(in oklch, var(--accent) 62%, white); outline-offset: 3px; }
+  .hero.is-on .power-glyph {
+    background: radial-gradient(circle at 50% 32%, color-mix(in oklch, var(--ambient) 55%, white), var(--ambient));
+    border-color: transparent; color: #fff;
+    box-shadow: 0 0 0 7px color-mix(in oklch, var(--ambient) 20%, transparent),
+                0 16px 34px -10px color-mix(in oklch, var(--ambient) 65%, transparent);
+  }
+
+  .bri { margin-top: 20px; }
+
+  /* Range sliders */
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 6px 0 0; background: transparent; cursor: pointer; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in oklch, var(--ambient) 32%, white), var(--ambient)); }
+  #temp::-webkit-slider-runnable-track { background: linear-gradient(90deg, oklch(0.78 0.13 70), oklch(0.93 0.05 90), oklch(0.8 0.08 235)); }
+  input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in oklch, var(--ambient) 32%, white), var(--ambient)); }
+  #temp::-moz-range-track { background: linear-gradient(90deg, oklch(0.78 0.13 70), oklch(0.93 0.05 90), oklch(0.8 0.08 235)); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -8px;
+    border-radius: 50%; background: #fff; border: 0.5px solid var(--line-strong);
+    box-shadow: 0 2px 6px oklch(0.3 0.03 60 / 0.3); transition: transform 140ms var(--ease);
+  }
+  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0.5px solid var(--line-strong); box-shadow: 0 2px 6px oklch(0.3 0.03 60 / 0.3); }
+  input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.08); }
+
+  /* Colour */
+  .colour-actions { display: flex; align-items: center; gap: 10px; }
+  input[type="color"] {
+    -webkit-appearance: none; appearance: none; width: 46px; height: 46px; padding: 0;
+    border: 1px solid var(--line-strong); border-radius: 14px; background: none; cursor: pointer;
+    overflow: hidden; box-shadow: var(--shadow-soft); transition: transform 150ms var(--ease);
+  }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch { border: none; border-radius: 13px; }
+  input[type="color"]::-moz-color-swatch { border: none; border-radius: 13px; }
+  input[type="color"]:active { transform: scale(0.96); }
+  .swatches { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 11px; cursor: pointer;
+    border: 1px solid var(--line-strong); box-shadow: 0 1px 3px oklch(0.3 0.03 60 / 0.14);
+    transition: transform 140ms var(--ease), box-shadow 140ms var(--ease);
+  }
+  .swatch:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+  .swatch:active { transform: scale(0.94); }
+
+  /* Effects */
+  .effects { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .effects button { min-height: 48px; padding: 10px 6px; font-size: 0.875rem; }
+  .effects button.on {
+    background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600;
+    box-shadow: 0 10px 22px -12px color-mix(in oklch, var(--accent) 80%, transparent);
+  }
+
+  /* Advanced */
+  details > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    font-weight: 600; font-size: 0.9375rem; padding: 2px 0; border-radius: 8px;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after {
+    content: ""; width: 9px; height: 9px; margin-right: 4px;
+    border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint);
+    transform: rotate(-45deg); transition: transform 220ms var(--ease);
+  }
+  details[open] > summary::after { transform: rotate(45deg); }
+  details > summary + * { margin-top: 16px; }
+  .sub-details { margin-top: 16px; }
+  .sub-details > summary { font-size: 0.875rem; color: var(--muted); }
+
+  /* Log */
+  .log {
+    margin-top: 4px; padding: 12px 14px; height: 168px; overflow: auto;
+    background: oklch(0 0 0 / 0.4); border: 1px solid var(--line); border-radius: var(--radius-sm);
+    font-family: var(--mono); font-size: 0.75rem; line-height: 1.65; color: oklch(0.8 0.008 80);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .log > div { padding: 1px 0; }
+  .log [data-kind="ok"] { color: var(--ok); }
+  .log [data-kind="err"] { color: var(--err); }
+
+  /* Motion */
+  @media (prefers-reduced-motion: no-preference) {
+    .masthead, .card { animation: rise 560ms var(--ease) both; }
+    .masthead { animation-delay: 20ms; }
+    .app > .card:nth-of-type(1) { animation-delay: 70ms; }
+    .stage > .card:nth-child(1) { animation-delay: 130ms; }
+    .stage > .card:nth-child(2) { animation-delay: 190ms; }
+    .app > .card:last-child { animation-delay: 240ms; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+
+  /* Layout */
+  @media (min-width: 840px) {
+    body { padding-top: 44px; }
+    .app { max-width: 900px; }
+    .stage { grid-template-columns: 1fr 1fr; }
+    .hero { position: sticky; top: 24px; }
+    .field-grid { grid-template-columns: 1fr 110px; }
+  }
+  @media (max-width: 420px) {
+    body { padding-left: 14px; padding-right: 14px; }
+    .card { padding: 17px; border-radius: 20px; }
+    .field-grid { grid-template-columns: 1fr 84px; }
+    .effects { grid-template-columns: repeat(2, 1fr); }
+    .brand h1 { font-size: 1.65rem; }
+  }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<main class="app">
+  <header class="masthead">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.2 1 2.5h6c0-1.3.3-1.8 1-2.5A6 6 0 0 0 12 3Z"/>
+        </svg>
+      </span>
+      <h1>Smitch</h1>
+    </div>
+    <p class="tagline">Control your lights over the local network.</p>
+  </header>
+
+  <section class="card" aria-labelledby="connTitle">
+    <div class="card-head">
+      <h2 id="connTitle">Connection</h2>
+      <span id="status" class="pill" role="status" aria-live="polite">Not connected</span>
+    </div>
+
+    <div class="field-grid">
+      <label class="field">
+        <span>Device address</span>
+        <input id="host" type="text" placeholder="192.168.1.42" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span>Port</span>
+        <input id="port" type="number" value="80" inputmode="numeric" />
+      </label>
+      <label class="field model">
+        <span>Model</span>
+        <select id="model">
+          <option value="RGB">RGB Bulb</option>
+          <option value="RGBCCT">RGB CCT Bulb</option>
+          <option value="White Bulb">White Bulb</option>
+          <option value="White Bulb SC">White Bulb SC</option>
+          <option value="SPA">Smart Plug</option>
+          <option value="SPE">Smart Plug 6A</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button id="discover">Discover</button>
+      <button id="scan">Scan network</button>
+      <button id="query">Query state</button>
+    </div>
+
+    <div id="devices" class="devices"></div>
+
+    <p class="hint">A factory-reset bulb broadcasts Wi-Fi <b>Smitch_v1</b> and lives at <b>192.168.4.1</b>. It is not on your LAN, so join that Wi-Fi, then Scan or Provision.</p>
+  </section>
+
+  <div class="stage">
+    <section class="card hero" id="hero" aria-labelledby="lightTitle">
+      <div class="hero-top">
+        <div>
+          <p class="eyebrow" id="lightTitle">Light</p>
+          <p class="hero-state" id="heroState">Off</p>
+        </div>
+        <label class="power" title="Power">
+          <input type="checkbox" id="power" aria-label="Power" />
+          <span class="power-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 3v8" />
+              <path d="M6.4 6.6a8 8 0 1 0 11.2 0" />
+            </svg>
+          </span>
+        </label>
+      </div>
+
+      <div class="bri">
+        <div class="row between">
+          <span class="label">Brightness</span>
+          <span class="val"><span id="briVal">100</span><span class="unit">%</span></span>
+        </div>
+        <input type="range" id="brightness" min="5" max="100" value="100" aria-label="Brightness" />
+        <p class="hint">Brightness and colour temperature use model-specific frames. A white bulb needs its model set to match, or it ignores them.</p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="appTitle">
+      <h2 id="appTitle">Appearance</h2>
+
+      <div class="colour">
+        <div class="row between">
+          <span class="label">Colour</span>
+          <div class="colour-actions">
+            <input type="color" id="color" value="#ffb35c" aria-label="Pick a colour" />
+            <button id="applyColor" class="tint">Apply</button>
+          </div>
+        </div>
+        <div class="swatches" id="swatches"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="temp">
+        <div class="row between">
+          <span class="label">Temperature</span>
+          <span class="val" id="tempVal">4000K</span>
+        </div>
+        <input type="range" id="temp" min="2700" max="6500" step="100" value="4000" aria-label="Colour temperature" />
+        <div class="row" style="margin-top:12px">
+          <button id="applyTemp" class="tint">Apply temperature</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="effects-wrap">
+        <div class="row between">
+          <span class="label">Effects</span>
+          <span class="hint inline">Tap to toggle</span>
+        </div>
+        <div class="effects">
+          <button data-effect="beat" aria-pressed="false">Beat</button>
+          <button data-effect="random" aria-pressed="false">Random</button>
+          <button data-effect="strobe" aria-pressed="false">Strobe</button>
+          <button data-effect="candle" aria-pressed="false">Candle</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <details>
+      <summary>Advanced &amp; provisioning</summary>
+      <div>
+        <label class="field">
+          <span>Raw command</span>
+          <input id="raw" type="text" placeholder="0001xx09xxx1" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </label>
+        <div class="row" style="margin-top:10px">
+          <button id="sendRaw">Send frame</button>
+        </div>
+        <p class="hint">Frames are sent CR-terminated over TCP.</p>
+
+        <details class="sub-details">
+          <summary>Provision a bulb onto Wi-Fi</summary>
+          <div>
+            <div class="field-grid" style="margin-top:14px">
+              <label class="field model">
+                <span>Wi-Fi network (2.4 GHz)</span>
+                <input id="pSsid" type="text" placeholder="Home network name" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              </label>
+              <label class="field model">
+                <span>Wi-Fi password</span>
+                <input id="pPass" type="password" placeholder="Password" autocomplete="off" />
+              </label>
+            </div>
+            <div class="field-grid" style="margin-top:12px">
+              <label class="field">
+                <span>Gateway</span>
+                <input id="pHost" type="text" value="192.168.4.1" autocomplete="off" />
+              </label>
+            </div>
+            <div class="row" style="margin-top:12px">
+              <button id="provision" class="tint">Provision bulb</button>
+            </div>
+            <p class="hint">1) Connect this computer to the bulb's <b>Smitch_v1</b> Wi-Fi. 2) Enter your home Wi-Fi here. 3) Provision, then reconnect to your home Wi-Fi and Scan.</p>
+          </div>
+        </details>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="logTitle">
+    <div class="card-head" style="margin-bottom:12px">
+      <h2 id="logTitle">Activity</h2>
+    </div>
+    <div class="log" id="log" role="log" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+function log(msg, cls) {
+  const t = new Date().toLocaleTimeString();
+  const line = document.createElement("div");
+  line.textContent = `[${t}] ${msg}`;
+  if (cls) line.dataset.kind = cls;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function setStatus(text, kind) {
+  const el = $("status");
+  el.textContent = text;
+  el.className = "pill" + (kind ? " " + kind : "");
+}
+function saveTarget() {
+  localStorage.setItem("smitchTarget", JSON.stringify({
+    host: $("host").value.trim(),
+    port: parseInt($("port").value || "80", 10),
+    model: $("model").value,
+  }));
+}
+// Map any model string (device-reported or a legacy saved value) to a dropdown value.
+const MODEL_MAP = {
+  "RGB": "RGB", "RGB BULB": "RGB",
+  "RGBCCT": "RGBCCT", "RGB CCT BULB": "RGBCCT",
+  "CCT": "White Bulb", "SC": "White Bulb SC",
+  "WHITE BULB": "White Bulb", "WHITE BULB SC": "White Bulb SC",
+  "SPA": "SPA", "SMART PLUG": "SPA", "SMART PLUG 6A": "SPE",
+  "SPE": "SPE",
+};
+function normalizeModel(m) {
+  if (!m) return "RGB";
+  return MODEL_MAP[String(m).trim().toUpperCase()] || "RGB";
+}
+function applyModel(name) {
+  if (!name) return;
+  const val = normalizeModel(name);
+  $("model").value = val;
+  saveTarget();
+  log(`model detected: ${name} -> ${val}`, "ok");
+}
+function target() {
+  const t = {
+    host: $("host").value.trim(),
+    port: parseInt($("port").value || "80", 10),
+    model: normalizeModel($("model").value),
+  };
+  if (!t.host) throw new Error("Enter the bulb IP first");
+  return t;
+}
+function parseState(text) {
+  if (!text) return null;
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(text.slice(start, end + 1)); } catch (_) { return null; }
+}
+function setAmbient(hex) {
+  document.documentElement.style.setProperty("--ambient", hex || "#ffb35c");
+}
+function reflectPower(on) {
+  $("hero").classList.toggle("is-on", !!on);
+  $("heroState").textContent = on ? "On" : "Off";
+}
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+  return data;
+}
+async function run(label, fn) {
+  try {
+    const data = await fn();
+    const sent = data.commands ? data.commands.join(" , ") : "";
+    log(`${label} -> ${sent || "ok"}`, "ok");
+    setStatus("sending ok", "ok");
+    return data;
+  } catch (e) {
+    log(`${label} failed: ${e.message}`, "err");
+    setStatus("error", "err");
+  }
+}
+
+// restore target
+try {
+  const saved = JSON.parse(localStorage.getItem("smitchTarget") || "{}");
+  if (saved.host) $("host").value = saved.host;
+  if (saved.port) $("port").value = saved.port;
+  if (saved.model) $("model").value = normalizeModel(saved.model);
+} catch (_) {}
+for (const id of ["host", "port", "model"]) $(id).addEventListener("change", saveTarget);
+reflectPower(false);
+setAmbient($("color").value);
+$("color").addEventListener("input", (e) => setAmbient(e.target.value));
+
+function deviceModel(d) {
+  return d.model || d.device_type || (d.state && (d.state.model || d.state.device_type)) || null;
+}
+function renderDevices(list, kind) {
+  $("devices").innerHTML = "";
+  for (const d of list) {
+    const ip = d.ip || (d.addresses && d.addresses[0]) || d.host;
+    const port = d.port || 80;
+    const model = deviceModel(d);
+    const label = d.name || ip;
+    const tag = d.smitch || d.is_smitch ? " · smitch" : "";
+    const apTag = d.ap ? " · AP mode" : "";
+    const modelTag = model ? ` · ${model}` : "";
+    const extra = kind === "scan" ? (d.mac ? ` · ${d.mac}` : "") : "";
+    const row = document.createElement("div");
+    row.className = "dev";
+    row.innerHTML = `<span class="dev-main"><span class="dev-name">${label}</span>` +
+      `<span class="dev-meta">${ip}:${port}${tag}${apTag}${modelTag}${extra}</span></span>`;
+    const btn = document.createElement("button");
+    btn.textContent = "Use";
+    btn.onclick = () => {
+      $("host").value = ip; $("port").value = port;
+      if (model) applyModel(model);
+      saveTarget();
+      log(`selected ${ip}:${port}`, "ok");
+    };
+    row.appendChild(btn);
+    $("devices").appendChild(row);
+  }
+}
+
+$("discover").onclick = async () => {
+  setStatus("scanning mDNS…");
+  $("devices").innerHTML = "";
+  try {
+    const res = await fetch("/api/discover");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "discovery failed");
+    if (!data.devices.length) { log("no mDNS devices found", "err"); setStatus("no devices", "err"); return; }
+    renderDevices(data.devices, "mdns");
+    setStatus(`${data.devices.length} device(s)`, "ok");
+  } catch (e) { log("discover failed: " + e.message, "err"); setStatus("error", "err"); }
+};
+
+$("scan").onclick = async () => {
+  setStatus("scanning network…");
+  $("devices").innerHTML = "";
+  log("sweeping the local /24 for port 80 (this takes a few seconds)…");
+  try {
+    const res = await fetch("/api/scan");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "scan failed");
+    if (!data.hosts.length) { log("no hosts with port 80 found", "err"); setStatus("nothing found", "err"); return; }
+    renderDevices(data.hosts, "scan");
+    const smitch = data.hosts.filter((h) => h.smitch).length;
+    log(`scan found ${data.hosts.length} host(s), ${smitch} answering like Smitch`);
+    const ap = data.hosts.find((h) => h.ap);
+    if (ap) log("AP-mode bulb at 192.168.4.1 — use it to Provision onto your Wi-Fi", "ok");
+    setStatus(`${data.hosts.length} host(s)`, "ok");
+  } catch (e) { log("scan failed: " + e.message, "err"); setStatus("error", "err"); }
+};
+
+$("power").onchange = async (e) => {
+  reflectPower(e.target.checked);
+  await run(`power ${e.target.checked ? "on" : "off"}`, () => api("/api/power", { target: target(), on: e.target.checked }));
+};
+
+let briTimer = null;
+$("brightness").oninput = (e) => {
+  $("briVal").textContent = e.target.value;
+  clearTimeout(briTimer);
+  briTimer = setTimeout(() => run(`brightness ${e.target.value}`, () => api("/api/brightness", { target: target(), value: +e.target.value })), 250);
+};
+
+function hexToRgb(hex) {
+  const m = hex.replace("#", "");
+  return [parseInt(m.slice(0,2),16), parseInt(m.slice(2,4),16), parseInt(m.slice(4,6),16)];
+}
+$("applyColor").onclick = () => {
+  const [r,g,b] = hexToRgb($("color").value);
+  run(`colour rgb(${r},${g},${b})`, () => api("/api/color", { target: target(), r, g, b }));
+};
+
+const palette = ["#ff0000","#ff7a00","#ffd400","#4cff00","#00ff9d","#00c2ff","#0044ff","#8a00ff","#ff00c8","#ffffff","#fff2d6","#ffb35c"];
+for (const c of palette) {
+  const s = document.createElement("div");
+  s.className = "swatch";
+  s.style.background = c;
+  s.title = c;
+  s.onclick = () => {
+    $("color").value = c;
+    setAmbient(c);
+    const [r,g,b] = hexToRgb(c);
+    run(`colour rgb(${r},${g},${b})`, () => api("/api/color", { target: target(), r, g, b }));
+  };
+  $("swatches").appendChild(s);
+}
+
+$("temp").oninput = (e) => { $("tempVal").textContent = e.target.value + "K"; };
+$("applyTemp").onclick = () => run(`temp ${$("temp").value}K`, () => api("/api/temperature", { target: target(), kelvin: +$("temp").value }));
+
+const effectState = {};
+for (const btn of document.querySelectorAll("[data-effect]")) {
+  btn.onclick = async () => {
+    const name = btn.dataset.effect;
+    const next = !effectState[name];
+    const data = await run(`${name} ${next ? "on" : "off"}`, () => api("/api/effect", { target: target(), effect: name, on: next }));
+    if (data) {
+      effectState[name] = next;
+      btn.classList.toggle("on", next);
+      btn.setAttribute("aria-pressed", String(next));
+    }
+  };
+}
+
+$("query").onclick = async () => {
+  const data = await run("query", () => api("/api/query", target()));
+  if (data && data.results && data.results[0] && data.results[0].response) {
+    const raw = data.results[0].response;
+    log("reply: " + raw);
+    const state = parseState(raw);
+    const name = state && (state.model || state.device_type);
+    if (name) applyModel(name);
+    if (state && state.brightness != null) $("briVal").textContent = state.brightness;
+    if (state && state.power_state != null) {
+      const on = String(state.power_state) === "1";
+      $("power").checked = on;
+      reflectPower(on);
+    }
+  } else if (data) {
+    log("no reply (bulb may only publish state over MQTT)");
+  }
+};
+
+$("sendRaw").onclick = () => {
+  const cmd = $("raw").value.trim();
+  if (!cmd) return;
+  run("raw", () => api("/api/raw", { target: target(), command: cmd, read: true }));
+};
+
+$("provision").onclick = async () => {
+  const body = { ssid: $("pSsid").value.trim(), password: $("pPass").value, host: $("pHost").value.trim() || "192.168.4.1", port: 80 };
+  if (!body.ssid) { log("enter the Wi-Fi SSID", "err"); return; }
+  log(`provisioning ${body.ssid} via ${body.host}…`);
+  try {
+    const res = await fetch("/api/provision", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "provision failed");
+    log("provision frames sent", "ok");
+    log("wait ~10-20s, reconnect this computer to your home Wi-Fi, then Scan network", "ok");
+    setStatus("provision sent", "ok");
+  } catch (e) { log("provision failed: " + e.message, "err"); setStatus("error", "err"); }
+};
+</script>
+</body>
+</html>
