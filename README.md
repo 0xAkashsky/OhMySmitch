@@ -1,4 +1,4 @@
-# Smitch Local
+# OhMySmitch
 
 Local web app for controlling legacy **My Smitch** bulbs and plugs over your LAN after the original Smitch cloud services went offline.
 
