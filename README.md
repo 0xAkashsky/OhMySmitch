@@ -6,6 +6,13 @@ This project talks directly to the device on TCP port `80` using protocol behavi
 
 > **Status:** Reverse-engineered and best-effort. Behavior can vary by device model and firmware.
 
+## Screenshots
+
+<p align="center">
+  <img src="app_image_1.PNG" alt="Smitch Local app screenshot 1" width="45%" />
+  <img src="app_image_2.PNG" alt="Smitch Local app screenshot 2" width="45%" />
+</p>
+
 ## Features
 
 - Local-only control: no cloud account, no MQTT broker required
